@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ShieldAlert,
   ShieldCheck,
@@ -12,6 +12,7 @@ import {
   EyeOff,
   Anchor,
   Activity,
+  Flame,
 } from "lucide-react";
 
 const SCAM_SCENARIOS = [
@@ -59,7 +60,7 @@ const SCAM_SCENARIOS = [
       "Zero URLs, zero PIN/OTP requests, valid TrxID",
     ],
     feedback:
-      "Safe receipt! Notice the Tk 37.00 cash-out fee—My Finance tracks cumulative silent fee drains like this without ever touching your inbox.",
+      "Safe receipt! Notice the Tk 37 cash-out fee—My Finance tracks cumulative silent fee drains like this without ever touching your inbox.",
   },
 ];
 
@@ -68,6 +69,7 @@ const SAMPLE_SMS = [
     label: "bKash Cash-Out",
     raw: "Cash Out Tk 2,000.00 to 01819001122 successful. Fee Tk 37.00. Balance Tk 4,163.00. TrxID 9K8L2M4P.",
     parsed: {
+      id: "tx-9K8L2M4P",
       provider: "bKash",
       type: "Cash Out",
       amount: 2000,
@@ -81,6 +83,7 @@ const SAMPLE_SMS = [
     label: "Nagad Send Money",
     raw: "Send Money Tk 1,500.00 to 01755009988 successful. Charge Tk 5.00. Balance Tk 2,658.00. TrxID 7N2X9Q1W.",
     parsed: {
+      id: "tx-7N2X9Q1W",
       provider: "Nagad",
       type: "Send Money",
       amount: 1500,
@@ -92,33 +95,90 @@ const SAMPLE_SMS = [
   },
 ];
 
+function formatTk(amount) {
+  return `Tk ${Math.round(amount).toLocaleString("en-US")}`;
+}
+
 export default function App() {
   const [tab, setTab] = useState("arena");
   const [lang, setLang] = useState("bn");
 
-  // Zone A: Trial Arena Mock State
+  // Sync <html lang="..."> with BN/EN toggle for screen readers & translation
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  // Zone A: Trial Arena State
   const [scamIdx, setScamIdx] = useState(0);
   const [choice, setChoice] = useState(null);
   const [unanchoredAC, setUnanchoredAC] = useState(120);
   const [bankedAC, setBankedAC] = useState(240);
   const [quarantinedAC, setQuarantinedAC] = useState(0);
+  const [burnedAC, setBurnedAC] = useState(0);
+  const [breachScenarioIdx, setBreachScenarioIdx] = useState(null);
+  const [reclaimMode, setReclaimMode] = useState(false);
+  const [reclaimUsedForBreach, setReclaimUsedForBreach] = useState(false);
+  const [reclaimOutcome, setReclaimOutcome] = useState(null); // "recovered" | "burned" | null
   const [wardenChoice, setWardenChoice] = useState(null);
 
-  // Zone B: My Finance Mock State
+  // Zone B: My Finance State (each logged item carries a stable id)
   const [smsInput, setSmsInput] = useState(SAMPLE_SMS[0].raw);
   const [parsedLog, setParsedLog] = useState([SAMPLE_SMS[0].parsed]);
+  const [parseNotice, setParseNotice] = useState(null);
 
   const curScam = SCAM_SCENARIOS[scamIdx];
+  const replayPending =
+    reclaimMode || (quarantinedAC > 0 && !reclaimUsedForBreach);
 
   const handleScamGuess = (guessScam) => {
     if (choice !== null) return;
     setChoice(guessScam);
-    if (guessScam === curScam.isScam) {
-      setUnanchoredAC((v) => v + 60);
-    } else {
-      setQuarantinedAC((v) => v + unanchoredAC);
-      setUnanchoredAC(0);
+    const isCorrect = guessScam === curScam.isScam;
+
+    // 1x Reclamation Replay resolution
+    if (reclaimMode) {
+      if (isCorrect) {
+        setUnanchoredAC((v) => v + quarantinedAC + 60);
+        setQuarantinedAC(0);
+        setReclaimOutcome("recovered");
+      } else {
+        setBurnedAC((b) => b + quarantinedAC);
+        setQuarantinedAC(0);
+        setReclaimOutcome("burned");
+      }
+      setReclaimMode(false);
+      setBreachScenarioIdx(null);
+      return;
     }
+
+    // Standard encounter resolution
+    setReclaimOutcome(null);
+    if (isCorrect) {
+      setUnanchoredAC((v) => v + 60);
+    } else if (unanchoredAC > 0) {
+      setQuarantinedAC((q) => q + unanchoredAC);
+      setUnanchoredAC(0);
+      setBreachScenarioIdx(scamIdx);
+      setReclaimUsedForBreach(false);
+    }
+  };
+
+  const handleStartReclamation = () => {
+    if (quarantinedAC <= 0 || reclaimUsedForBreach || breachScenarioIdx === null) {
+      return;
+    }
+    setScamIdx(breachScenarioIdx);
+    setChoice(null);
+    setReclaimMode(true);
+    setReclaimUsedForBreach(true);
+    setReclaimOutcome(null);
+  };
+
+  const handleNextScenario = () => {
+    if (replayPending) return;
+    setChoice(null);
+    setReclaimOutcome(null);
+    setScamIdx((i) => (i + 1) % SCAM_SCENARIOS.length);
   };
 
   const handleRelayAnchor = () => {
@@ -127,25 +187,45 @@ export default function App() {
     setUnanchoredAC(0);
   };
 
-  const handleReclamation = () => {
-    setBankedAC((b) => b + quarantinedAC);
-    setQuarantinedAC(0);
-    setChoice(null);
-  };
-
   const handleMockParse = () => {
-    const match = SAMPLE_SMS.find((s) => smsInput.includes(s.parsed.trxId)) || {
-      parsed: {
-        provider: smsInput.toLowerCase().includes("nagad") ? "Nagad" : "bKash",
-        type: "Sample Preview",
-        amount: 1000,
-        fee: 18.5,
-        balance: 3200,
-        counterparty: "01XXXXXXXXX",
-        trxId: "MOCK-UI",
-      },
-    };
-    setParsedLog((prev) => [match.parsed, ...prev]);
+    const trimmed = smsInput.trim();
+    if (!trimmed) {
+      setParseNotice({ type: "warn", text: "Paste an SMS first." });
+      return;
+    }
+
+    const matchedSample = SAMPLE_SMS.find((s) =>
+      trimmed.includes(s.parsed.trxId)
+    );
+    const candidate = matchedSample
+      ? matchedSample.parsed
+      : {
+          id: "tx-MOCK-UI",
+          provider: trimmed.toLowerCase().includes("nagad") ? "Nagad" : "bKash",
+          type: "Sample Preview",
+          amount: 1000,
+          fee: 19,
+          balance: 3200,
+          counterparty: "01XXXXXXXXX",
+          trxId: "MOCK-UI",
+        };
+
+    const alreadyLogged = parsedLog.some(
+      (item) => item.trxId === candidate.trxId
+    );
+    if (alreadyLogged) {
+      setParseNotice({
+        type: "warn",
+        text: `TrxID ${candidate.trxId} is already logged — duplicate skipped so fees are not double-counted.`,
+      });
+      return;
+    }
+
+    setParsedLog((prev) => [candidate, ...prev]);
+    setParseNotice({
+      type: "ok",
+      text: `Logged ${candidate.provider} ${candidate.type} (${candidate.trxId}).`,
+    });
   };
 
   const totalFees = parsedLog.reduce((sum, item) => sum + item.fee, 0);
@@ -155,7 +235,7 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen bg-[#030906] text-[#e6f4ec] p-4 md:p-8 overflow-hidden">
-      {/* Ambient Dark-Green Subsurface Light Orbs (for Liquid Glass refraction) */}
+      {/* Ambient Dark-Green Subsurface Light Orbs */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -top-32 -left-24 w-[460px] h-[460px] rounded-full bg-[#10b981]/14 blur-[130px]" />
         <div className="absolute top-1/3 -right-28 w-[520px] h-[520px] rounded-full bg-[#065f46]/22 blur-[140px]" />
@@ -181,16 +261,25 @@ export default function App() {
           </div>
 
           <button
+            type="button"
             onClick={() => setLang((l) => (l === "bn" ? "en" : "bn"))}
+            aria-label={
+              lang === "bn"
+                ? "Switch scenario language to English"
+                : "Switch scenario language to Bangla"
+            }
             className="neu-raised rounded-full px-4 py-2.5 text-xs font-semibold text-[#d1fae5] flex items-center gap-2 self-start md:self-auto cursor-pointer"
           >
-            <Languages className="w-4 h-4 text-[#6ee7b7]" />
+            <Languages className="w-4 h-4 text-[#6ee7b7]" aria-hidden="true" />
             <span>{lang === "bn" ? "বাংলা (BN)" : "ENGLISH (EN)"}</span>
           </button>
         </header>
 
         {/* Liquid Glass Segmented Tab Switcher */}
-        <nav className="liquid-glass rounded-[26px] p-2 grid grid-cols-1 md:grid-cols-3 gap-2">
+        <nav
+          aria-label="ArkLedger Zones"
+          className="liquid-glass rounded-[26px] p-2 grid grid-cols-1 md:grid-cols-3 gap-2"
+        >
           {[
             {
               id: "arena",
@@ -216,6 +305,8 @@ export default function App() {
             return (
               <button
                 key={item.id}
+                type="button"
+                aria-pressed={active}
                 onClick={() => setTab(item.id)}
                 className={`rounded-[20px] px-4 py-3 text-left transition-all cursor-pointer ${
                   active
@@ -224,7 +315,12 @@ export default function App() {
                 }`}
               >
                 <div className="flex items-center gap-2 text-xs font-bold">
-                  <Icon className={`w-4 h-4 ${active ? "text-[#a7f3d0]" : "text-[#6ee7b7]/70"}`} />
+                  <Icon
+                    className={`w-4 h-4 ${
+                      active ? "text-[#a7f3d0]" : "text-[#6ee7b7]/70"
+                    }`}
+                    aria-hidden="true"
+                  />
                   <span>{item.title}</span>
                 </div>
                 <div className="text-[11px] opacity-80 mt-0.5">{item.sub}</div>
@@ -235,7 +331,7 @@ export default function App() {
 
         {/* Sanctuary Firewall Status Pill */}
         <div className="neu-inset rounded-full px-5 py-2.5 flex items-center gap-2.5 text-xs text-[#a7f3d0]">
-          <Lock className="w-3.5 h-3.5 text-[#34d399] shrink-0" />
+          <Lock className="w-3.5 h-3.5 text-[#34d399] shrink-0" aria-hidden="true" />
           <span>
             <strong className="text-[#ecfdf5]">SANCTUARY FIREWALL ACTIVE:</strong>{" "}
             In-game breaches in Trial Arena never touch real records in My Finance.
@@ -249,21 +345,32 @@ export default function App() {
             <section className="lg:col-span-2 liquid-glass-deep rounded-[28px] p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#6ee7b7]/15 pb-3">
                 <div className="flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-[#34d399]" />
+                  <Activity className="w-4 h-4 text-[#34d399]" aria-hidden="true" />
                   <span className="text-xs font-bold tracking-wider text-[#ecfdf5]">
                     CC-02 // SIGNAL MIMIC (STATIC MOCKUP)
                   </span>
                 </div>
-                <span className="rounded-full bg-[#061810]/80 border border-[#6ee7b7]/15 px-3 py-1 text-[11px] text-[#86efac]">
-                  {curScam.channel}
-                </span>
+                <div className="flex items-center gap-2">
+                  {reclaimMode && (
+                    <span className="rounded-full bg-[#146342] border border-[#6ee7b7]/40 px-3 py-1 text-[11px] font-bold text-[#ecfdf5]">
+                      1x RECLAMATION REPLAY
+                    </span>
+                  )}
+                  <span className="rounded-full bg-[#061810]/80 border border-[#6ee7b7]/15 px-3 py-1 text-[11px] text-[#86efac]">
+                    {curScam.channel}
+                  </span>
+                </div>
               </div>
 
               {/* Recessed Neumorphic SMS Display */}
               <div className="neu-inset rounded-[22px] p-5 space-y-2.5">
                 <div className="flex items-center justify-between text-[11px] text-[#6ee7b7]/75">
                   <span>FROM: {curScam.sender}</span>
-                  <span>SIMULATED ENCOUNTER #{scamIdx + 1}</span>
+                  <span>
+                    {reclaimMode
+                      ? `REPLAYING BREACHED ENCOUNTER #${scamIdx + 1}`
+                      : `SIMULATED ENCOUNTER #${scamIdx + 1}`}
+                  </span>
                 </div>
                 <p className="text-sm leading-relaxed text-[#ecfdf5]">
                   {lang === "bn" ? curScam.bn : curScam.en}
@@ -273,28 +380,34 @@ export default function App() {
               {/* Tactile Neumorphic Decision Controls */}
               <div className="flex flex-wrap items-center gap-3">
                 <button
+                  type="button"
                   onClick={() => handleScamGuess(true)}
                   disabled={choice !== null}
-                  className="neu-emerald-btn rounded-full px-5 py-2.5 text-xs font-bold text-[#ecfdf5] disabled:opacity-45 cursor-pointer"
+                  className="neu-emerald-btn rounded-full px-5 py-2.5 text-xs font-bold text-[#ecfdf5] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                 >
                   FLAG AS SCAM
                 </button>
                 <button
+                  type="button"
                   onClick={() => handleScamGuess(false)}
                   disabled={choice !== null}
-                  className="neu-raised rounded-full px-5 py-2.5 text-xs font-bold text-[#d1fae5] disabled:opacity-45 cursor-pointer"
+                  className="neu-raised rounded-full px-5 py-2.5 text-xs font-bold text-[#d1fae5] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                 >
                   MARK AS SAFE
                 </button>
                 <button
-                  onClick={() => {
-                    setChoice(null);
-                    setScamIdx((i) => (i + 1) % SCAM_SCENARIOS.length);
-                  }}
-                  className="neu-raised rounded-full ml-auto px-4 py-2.5 text-xs font-medium text-[#a7f3d0] flex items-center gap-1.5 cursor-pointer"
+                  type="button"
+                  onClick={handleNextScenario}
+                  disabled={replayPending}
+                  title={
+                    replayPending
+                      ? "Complete the 1x Reclamation Replay before advancing"
+                      : "Load next scenario"
+                  }
+                  className="neu-raised rounded-full ml-auto px-4 py-2.5 text-xs font-medium text-[#a7f3d0] flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
-                  <RefreshCw className="w-3.5 h-3.5" />
-                  Next Scenario
+                  <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
+                  {replayPending ? "Replay Required" : "Next Scenario"}
                 </button>
               </div>
 
@@ -302,15 +415,23 @@ export default function App() {
               {choice !== null && (
                 <div className="liquid-glass rounded-[22px] p-4 space-y-2.5 text-xs">
                   <div className="flex items-center gap-2 font-bold text-sm">
-                    {choice === curScam.isScam ? (
-                      <CheckCircle2 className="w-4 h-4 text-[#34d399]" />
+                    {reclaimOutcome === "burned" ? (
+                      <Flame className="w-4 h-4 text-[#a7f3d0]" aria-hidden="true" />
+                    ) : choice === curScam.isScam ? (
+                      <CheckCircle2 className="w-4 h-4 text-[#34d399]" aria-hidden="true" />
                     ) : (
-                      <AlertTriangle className="w-4 h-4 text-[#a7f3d0]" />
+                      <AlertTriangle className="w-4 h-4 text-[#a7f3d0]" aria-hidden="true" />
                     )}
                     <span className="text-[#ecfdf5]">
-                      {choice === curScam.isScam
+                      {reclaimOutcome === "recovered"
+                        ? "RECLAIMED! Quarantined credits + 60 AC recovered to At-Risk AC."
+                        : reclaimOutcome === "burned"
+                        ? "CREDITS BURNED! Second failure destroyed quarantined credits."
+                        : choice === curScam.isScam
                         ? "THREAT NEUTRALIZED (+60 Unanchored AC)"
-                        : "PROTOCOL BREACH (Unanchored AC moved to Quarantine)"}
+                        : quarantinedAC > 0
+                        ? "PROTOCOL BREACH — At-Risk AC moved to Quarantine. Run 1x Reclamation Replay."
+                        : "PROTOCOL BREACH — Review tactic feedback below."}
                     </span>
                   </div>
                   <div className="text-[#86efac]">
@@ -335,11 +456,18 @@ export default function App() {
             <aside className="space-y-5">
               {/* Relay Anchor Card */}
               <div className="liquid-glass rounded-[28px] p-5 space-y-4">
-                <div className="flex items-center gap-2 border-b border-[#6ee7b7]/15 pb-2.5">
-                  <Anchor className="w-4 h-4 text-[#34d399]" />
-                  <h2 className="text-xs font-bold text-[#ecfdf5]">
-                    RELAY ANCHOR &amp; QUARANTINE
-                  </h2>
+                <div className="flex items-center justify-between border-b border-[#6ee7b7]/15 pb-2.5">
+                  <div className="flex items-center gap-2">
+                    <Anchor className="w-4 h-4 text-[#34d399]" aria-hidden="true" />
+                    <h2 className="text-xs font-bold text-[#ecfdf5]">
+                      RELAY ANCHOR &amp; QUARANTINE
+                    </h2>
+                  </div>
+                  {burnedAC > 0 && (
+                    <span className="text-[10px] text-[#86efac]/75">
+                      Burned: {burnedAC} AC
+                    </span>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-3 gap-2.5 text-center">
@@ -359,15 +487,17 @@ export default function App() {
 
                 <div className="flex flex-col gap-2">
                   <button
+                    type="button"
                     onClick={handleRelayAnchor}
                     disabled={unanchoredAC === 0}
-                    className="neu-emerald-btn rounded-full py-2.5 text-xs font-bold text-[#ecfdf5] disabled:opacity-40 cursor-pointer"
+                    className="neu-emerald-btn rounded-full py-2.5 text-xs font-bold text-[#ecfdf5] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                   >
                     Bank at Relay Anchor
                   </button>
-                  {quarantinedAC > 0 && (
+                  {quarantinedAC > 0 && !reclaimUsedForBreach && !reclaimMode && (
                     <button
-                      onClick={handleReclamation}
+                      type="button"
+                      onClick={handleStartReclamation}
                       className="neu-raised rounded-full py-2.5 text-xs font-bold text-[#a7f3d0] cursor-pointer"
                     >
                       Run 1x Reclamation Replay
@@ -387,17 +517,23 @@ export default function App() {
                 </p>
                 <div className="space-y-2">
                   <button
+                    type="button"
                     onClick={() => setWardenChoice("emergency")}
                     className={`w-full text-left text-xs p-3 rounded-[16px] cursor-pointer ${
-                      wardenChoice === "emergency" ? "neu-emerald-btn text-[#ecfdf5]" : "neu-raised text-[#d1fae5]"
+                      wardenChoice === "emergency"
+                        ? "neu-emerald-btn text-[#ecfdf5]"
+                        : "neu-raised text-[#d1fae5]"
                     }`}
                   >
                     A) Use emergency buffer &amp; trim discretionary spend
                   </button>
                   <button
+                    type="button"
                     onClick={() => setWardenChoice("loan")}
                     className={`w-full text-left text-xs p-3 rounded-[16px] cursor-pointer ${
-                      wardenChoice === "loan" ? "neu-inset text-[#86efac]" : "neu-raised text-[#d1fae5]"
+                      wardenChoice === "loan"
+                        ? "neu-inset text-[#86efac]"
+                        : "neu-raised text-[#d1fae5]"
                     }`}
                   >
                     B) Take instant 15%/week unverified loan app
@@ -429,7 +565,11 @@ export default function App() {
                 {SAMPLE_SMS.map((s) => (
                   <button
                     key={s.label}
-                    onClick={() => setSmsInput(s.raw)}
+                    type="button"
+                    onClick={() => {
+                      setSmsInput(s.raw);
+                      setParseNotice(null);
+                    }}
                     className="neu-raised rounded-full px-3.5 py-1.5 text-[11px] font-semibold text-[#a7f3d0] cursor-pointer"
                   >
                     Load: {s.label}
@@ -437,19 +577,46 @@ export default function App() {
                 ))}
               </div>
 
-              <textarea
-                rows={3}
-                value={smsInput}
-                onChange={(e) => setSmsInput(e.target.value)}
-                className="neu-inset w-full rounded-[20px] p-4 text-xs text-[#ecfdf5] focus:outline-none focus:border-[#34d399]/50"
-              />
+              <div className="space-y-2">
+                <label
+                  htmlFor="sms-paste-input"
+                  className="block text-[11px] font-semibold text-[#a7f3d0]"
+                >
+                  Paste bKash or Nagad transaction SMS
+                </label>
+                <textarea
+                  id="sms-paste-input"
+                  rows={3}
+                  value={smsInput}
+                  onChange={(e) => {
+                    setSmsInput(e.target.value);
+                    if (parseNotice) setParseNotice(null);
+                  }}
+                  placeholder="Paste a bKash or Nagad SMS here..."
+                  className="neu-inset w-full rounded-[20px] p-4 text-xs text-[#ecfdf5] focus:outline-none focus:border-[#34d399]/50"
+                />
+              </div>
 
-              <button
-                onClick={handleMockParse}
-                className="neu-emerald-btn rounded-full px-5 py-2.5 text-xs font-bold text-[#ecfdf5] cursor-pointer"
-              >
-                Preview Deterministic Parse (Mock UI)
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleMockParse}
+                  className="neu-emerald-btn rounded-full px-5 py-2.5 text-xs font-bold text-[#ecfdf5] cursor-pointer"
+                >
+                  Preview Deterministic Parse (Mock UI)
+                </button>
+              </div>
+
+              {parseNotice && (
+                <div
+                  role="status"
+                  className={`neu-inset rounded-[16px] px-4 py-2.5 text-[11px] ${
+                    parseNotice.type === "ok" ? "text-[#34d399]" : "text-[#a7f3d0]"
+                  }`}
+                >
+                  {parseNotice.text}
+                </div>
+              )}
 
               <p className="text-[11px] text-[#86efac]/75 leading-relaxed">
                 Static Round 1 UI preview. Post-Dec 11 build uses rule-based parsing + Supabase Row-Level Security with zero SMS analytics logging.
@@ -464,34 +631,42 @@ export default function App() {
               <div className="grid grid-cols-3 gap-3">
                 <div className="neu-inset rounded-[20px] p-3.5">
                   <div className="text-[10px] text-[#86efac]/75">BALANCE</div>
-                  <div className="text-base font-bold text-[#ecfdf5] mt-1">Tk {latestBalance}</div>
+                  <div className="text-base font-bold text-[#ecfdf5] mt-1">
+                    {formatTk(latestBalance)}
+                  </div>
                 </div>
                 <div className="neu-inset rounded-[20px] p-3.5">
                   <div className="text-[10px] text-[#86efac]/75">HIDDEN FEES</div>
-                  <div className="text-base font-bold text-[#34d399] mt-1">Tk {totalFees.toFixed(2)}</div>
+                  <div className="text-base font-bold text-[#34d399] mt-1">
+                    {formatTk(totalFees)}
+                  </div>
                 </div>
                 <div className="neu-raised rounded-[20px] p-3.5">
                   <div className="text-[10px] text-[#a7f3d0]">CASH-CRUNCH</div>
-                  <div className="text-base font-bold text-[#ecfdf5] mt-1">{cashCrunchDays} Days</div>
+                  <div className="text-base font-bold text-[#ecfdf5] mt-1">
+                    {cashCrunchDays} Days
+                  </div>
                 </div>
               </div>
 
               <div className="neu-inset rounded-[16px] px-4 py-2.5 text-[11px] text-[#a7f3d0]">
-                Plain arithmetic (never ML): Balance (Tk {latestBalance}) / Trailing Avg Burn (Tk {trailingDailyBurn}/day)
+                Plain arithmetic (never ML): Balance ({formatTk(latestBalance)}) / Trailing Avg Burn ({formatTk(trailingDailyBurn)}/day)
               </div>
 
               <div className="space-y-2">
-                {parsedLog.map((tx, idx) => (
+                {parsedLog.map((tx) => (
                   <div
-                    key={idx}
+                    key={tx.id}
                     className="neu-inset rounded-[16px] px-4 py-2.5 flex justify-between items-center text-xs"
                   >
                     <span className="text-[#d1fae5]">
                       {tx.provider} · {tx.type} ({tx.trxId})
                     </span>
                     <span className="text-[#ecfdf5]">
-                      Tk {tx.amount}{" "}
-                      <strong className="text-[#34d399]">(Fee Tk {tx.fee})</strong>
+                      {formatTk(tx.amount)}{" "}
+                      <strong className="text-[#34d399]">
+                        (Fee {formatTk(tx.fee)})
+                      </strong>
                     </span>
                   </div>
                 ))}
@@ -508,7 +683,7 @@ export default function App() {
                 PARTNER COHORT ANALYTICS (STATIC DEMO DATA)
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0b2a1c] border border-[#34d399]/30 px-3 py-1 text-[11px] font-bold text-[#a7f3d0]">
-                <ShieldCheck className="w-3.5 h-3.5 text-[#34d399]" />
+                <ShieldCheck className="w-3.5 h-3.5 text-[#34d399]" aria-hidden="true" />
                 NO INDIVIDUAL SCORES · NO CREDIT UNDERWRITING
               </span>
             </div>
@@ -535,7 +710,7 @@ export default function App() {
             </div>
 
             <div className="neu-inset rounded-[20px] p-4 text-xs flex items-center gap-3 text-[#a7f3d0]">
-              <EyeOff className="w-4 h-4 text-[#34d399] shrink-0" />
+              <EyeOff className="w-4 h-4 text-[#34d399] shrink-0" aria-hidden="true" />
               <span>
                 <strong className="text-[#ecfdf5]">Privacy Cell Suppression:</strong>{" "}
                 Sub-cohort &ldquo;Sylhet Campus Pilot (n=14)&rdquo; is automatically suppressed because cells with fewer than 20 users are never displayed.
