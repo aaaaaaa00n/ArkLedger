@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'JetBrains Mono', 'Noto Sans Bengali', ui-monospace, SFMono-Regular, monospace;
+    background-color: #030906;
+    color: #e6f4ec;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+}
+
+/* Apple Liquid Glass Surface */
+.liquid-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(16, 48, 34, 0.56) 0%,
+    rgba(6, 20, 14, 0.72) 55%,
+    rgba(11, 34, 24, 0.52) 100%
+  );
+  -webkit-backdrop-filter: blur(26px) saturate(165%);
+  backdrop-filter: blur(26px) saturate(165%);
+  border: 1px solid rgba(167, 243, 208, 0.14);
+  box-shadow:
+    inset 0 1px 1px rgba(209, 250, 229, 0.24),
+    inset 0 -1px 1px rgba(16, 185, 129, 0.08),
+    0 22px 48px -14px rgba(0, 0, 0, 0.82);
+}
+
+/* Stronger Liquid Glass Card for Hero / Active Modules */
+.liquid-glass-deep {
+  background: linear-gradient(
+    150deg,
+    rgba(12, 40, 28, 0.68) 0%,
+    rgba(4, 15, 10, 0.84) 100%
+  );
+  -webkit-backdrop-filter: blur(30px) saturate(175%);
+  backdrop-filter: blur(30px) saturate(175%);
+  border: 1px solid rgba(110, 231, 183, 0.18);
+  box-shadow:
+    inset 0 1.5px 1px rgba(209, 250, 229, 0.28),
+    inset 1px 0 1px rgba(167, 243, 208, 0.1),
+    0 26px 55px -15px rgba(0, 0, 0, 0.88);
+}
+
+/* Dark-Green Extruded Neumorphic Button / Pod */
+.neu-raised {
+  background: linear-gradient(145deg, #0c261b, #06140e);
+  border: 1px solid rgba(110, 231, 183, 0.11);
+  box-shadow:
+    -5px -5px 12px rgba(34, 107, 74, 0.18),
+    6px 6px 14px rgba(1, 5, 3, 0.9),
+    inset 0 1px 0 rgba(167, 243, 208, 0.14);
+  transition: all 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.neu-raised:hover:not(:disabled) {
+  background: linear-gradient(145deg, #103224, #081a12);
+  border-color: rgba(110, 231, 183, 0.26);
+  box-shadow:
+    -6px -6px 14px rgba(42, 130, 90, 0.24),
+    8px 8px 18px rgba(1, 5, 3, 0.94),
+    inset 0 1px 0 rgba(209, 250, 229, 0.22);
+}
+
+.neu-raised:active:not(:disabled) {
+  background: #06130d;
+  box-shadow:
+    inset 4px 4px 10px rgba(1, 5, 3, 0.92),
+    inset -3px -3px 8px rgba(34, 107, 74, 0.16);
+}
+
+/* Luminous Monochromatic Emerald Pill Button */
+.neu-emerald-btn {
+  background: linear-gradient(145deg, #146342, #0a3c27);
+  border: 1px solid rgba(167, 243, 208, 0.28);
+  box-shadow:
+    -4px -4px 12px rgba(52, 211, 153, 0.15),
+    6px 6px 16px rgba(1, 5, 3, 0.9),
+    inset 0 1px 1px rgba(209, 250, 229, 0.35);
+  transition: all 180ms ease;
+}
+
+.neu-emerald-btn:hover:not(:disabled) {
+  background: linear-gradient(145deg, #187850, #0d4b31);
+  box-shadow:
+    0 0 20px rgba(52, 211, 153, 0.22),
+    6px 6px 16px rgba(1, 5, 3, 0.92),
+    inset 0 1px 1px rgba(236, 253, 245, 0.42);
+}
+
+/* Recessed Neumorphic Well (Inputs, Textareas, Counters, Tracks) */
+.neu-inset {
+  background: linear-gradient(145deg, #040c08, #07160f);
+  border: 1px solid rgba(110, 231, 183, 0.08);
+  box-shadow:
+    inset 5px 5px 12px rgba(1, 4, 2, 0.94),
+    inset -3px -3px 9px rgba(30, 92, 63, 0.16),
+    0 1px 0 rgba(167, 243, 208, 0.08);
+}
