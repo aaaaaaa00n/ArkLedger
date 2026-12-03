@@ -98,3 +98,211 @@
     inset -3px -3px 9px rgba(30, 92, 63, 0.16),
     0 1px 0 rgba(167, 243, 208, 0.08);
 }
+/* =====================================================================
+   Trial Arena game layer (Round 1 static mockup)
+   ===================================================================== */
+
+.game-title {
+  font-family: 'Chakra Petch', 'JetBrains Mono', 'Noto Sans Bengali', monospace;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.level-badge {
+  background: radial-gradient(circle at 30% 25%, #1f8a5c, #0a3c27 70%);
+  border: 1px solid rgba(167, 243, 208, 0.4);
+  box-shadow: 0 0 18px rgba(52, 211, 153, 0.35), inset 0 1px 1px rgba(236, 253, 245, 0.4);
+}
+
+.hud-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  color: #ecfdf5;
+  background: #06140e;
+  border: 1px solid rgba(110, 231, 183, 0.15);
+}
+.hud-chip-banked {
+  color: #a7f3d0;
+  border-color: rgba(52, 211, 153, 0.45);
+}
+.hud-chip-danger {
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.55);
+  box-shadow: 0 0 10px rgba(248, 113, 113, 0.35);
+}
+
+/* Mission map */
+.map-route {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 46px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, rgba(52, 211, 153, 0.45) 0 10px, transparent 10px 18px);
+  z-index: 0;
+}
+.mission-node {
+  z-index: 1;
+  background: linear-gradient(155deg, rgba(16, 58, 40, 0.85), rgba(4, 15, 10, 0.92));
+  border: 1px solid rgba(110, 231, 183, 0.22);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.9), inset 0 1px 1px rgba(209, 250, 229, 0.18);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms, box-shadow 180ms;
+}
+button.mission-node:hover:not(:disabled) {
+  transform: translateY(-3px);
+  border-color: rgba(52, 211, 153, 0.6);
+  box-shadow: 0 0 26px rgba(52, 211, 153, 0.22), 0 18px 40px -16px rgba(0, 0, 0, 0.9);
+}
+.mission-node-anchor {
+  border-color: rgba(251, 191, 36, 0.3);
+}
+.mission-node-locked {
+  background: repeating-linear-gradient(135deg, rgba(6, 20, 14, 0.9) 0 12px, rgba(10, 28, 20, 0.9) 12px 24px);
+  border-style: dashed;
+  border-color: rgba(110, 231, 183, 0.15);
+}
+.node-icon {
+  background: radial-gradient(circle at 30% 25%, #134e36, #06140e 75%);
+  border: 1px solid rgba(110, 231, 183, 0.25);
+  box-shadow: inset 0 1px 1px rgba(209, 250, 229, 0.25);
+}
+
+/* Big call-to-action */
+.deploy-btn {
+  background: linear-gradient(135deg, #15803d, #0d5c3a 55%, #065f46);
+  border: 1px solid rgba(167, 243, 208, 0.45);
+  box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.5), 0 14px 30px -10px rgba(0, 0, 0, 0.9);
+  animation: deploy-glow 2.2s ease-in-out infinite;
+  letter-spacing: 0.25em;
+}
+.deploy-btn:hover {
+  filter: brightness(1.12);
+}
+@keyframes deploy-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.35), 0 14px 30px -10px rgba(0, 0, 0, 0.9); }
+  50% { box-shadow: 0 0 26px 4px rgba(52, 211, 153, 0.35), 0 14px 30px -10px rgba(0, 0, 0, 0.9); }
+}
+
+/* Phone + SMS */
+.phone-frame {
+  background: linear-gradient(160deg, #1b3a2c, #07140e);
+  border: 1px solid rgba(167, 243, 208, 0.2);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.95), inset 0 1px 1px rgba(209, 250, 229, 0.25);
+}
+.sms-bubble {
+  max-width: 92%;
+  border-radius: 18px 18px 18px 6px;
+  background: #11291e;
+  border: 1px solid rgba(110, 231, 183, 0.18);
+}
+.typing-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #6ee7b7;
+  animation: typing 1s infinite ease-in-out;
+}
+.typing-dot:nth-child(2) { animation-delay: 0.15s; }
+.typing-dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-3px); }
+}
+
+.action-scam,
+.action-safe {
+  transition: transform 120ms ease, filter 120ms ease;
+}
+.action-scam {
+  color: #fee2e2;
+  background: linear-gradient(150deg, #7f1d1d, #450a0a);
+  border: 1px solid rgba(248, 113, 113, 0.45);
+}
+.action-safe {
+  color: #d1fae5;
+  background: linear-gradient(150deg, #146342, #0a3c27);
+  border: 1px solid rgba(110, 231, 183, 0.4);
+}
+.action-scam:hover:not(:disabled),
+.action-safe:hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+.action-scam:active:not(:disabled),
+.action-safe:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+/* Result + event cards */
+.result-card {
+  border: 1px solid;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+.result-win {
+  background: linear-gradient(150deg, rgba(20, 99, 66, 0.55), rgba(4, 15, 10, 0.9));
+  border-color: rgba(52, 211, 153, 0.5);
+  box-shadow: 0 0 30px rgba(52, 211, 153, 0.18);
+}
+.result-breach {
+  background: linear-gradient(150deg, rgba(127, 29, 29, 0.55), rgba(15, 5, 5, 0.9));
+  border-color: rgba(248, 113, 113, 0.55);
+  box-shadow: 0 0 30px rgba(248, 113, 113, 0.2);
+}
+.replay-btn {
+  color: #1c1203;
+  background: linear-gradient(140deg, #fcd34d, #f59e0b);
+  border: 1px solid rgba(254, 243, 199, 0.6);
+}
+.replay-btn:hover {
+  filter: brightness(1.08);
+}
+.event-card {
+  background: linear-gradient(150deg, rgba(120, 53, 15, 0.4), rgba(6, 20, 14, 0.9));
+  border: 1px solid rgba(251, 191, 36, 0.4);
+}
+.choice-card {
+  background: linear-gradient(150deg, #0c261b, #06140e);
+  border: 1px solid rgba(110, 231, 183, 0.18);
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+.choice-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(52, 211, 153, 0.55);
+}
+.choice-picked {
+  border-color: #34d399;
+  box-shadow: 0 0 20px rgba(52, 211, 153, 0.3);
+}
+.choice-picked-bad {
+  border-color: #f87171;
+  box-shadow: 0 0 20px rgba(248, 113, 113, 0.3);
+}
+
+/* Motion */
+.anim-fade { animation: fade-in 260ms ease-out both; }
+.anim-pop { animation: pop-in 320ms cubic-bezier(0.22, 1.4, 0.36, 1) both; }
+.anim-msg { animation: msg-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.anim-shake { animation: shake 420ms ease-in-out; }
+.anim-blink { animation: blink 1.2s ease-in-out infinite; }
+
+@keyframes fade-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes msg-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(3px); }
+}
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-fade, .anim-pop, .anim-msg, .anim-shake, .anim-blink, .deploy-btn, .typing-dot {
+    animation: none !important;
+  }
+  .mission-node, .choice-card, .action-scam, .action-safe { transition: none; }
+}

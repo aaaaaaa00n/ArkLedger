@@ -1,16 +1,26 @@
-# React + Vite
+# ArkLedger Frontend (Round 1 Static Mockup)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Static React + Vite + Tailwind CSS mockup for the Aethermind 2026 Round 1 submission. It has no backend, API calls or AI/ML code. All values are hard-coded demo data, and game progress resets on refresh.
 
-Currently, two official plugins are available:
+| Zone | File | What it shows |
+| :--- | :--- | :--- |
+| Trial Arena (game) | `src/TrialArena.jsx` | Mission map, HUD (XP, Sanity, ArkCredits), CC-02 Signal Mimic encounters, Reclamation Replay, CC-01 Month-End Warden |
+| My Finance | `src/App.jsx` | SMS-paste parser preview, hidden-fee and cash-crunch readout |
+| Partner Dashboard | `src/App.jsx` | Cohort aggregates with small-cell suppression |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Run
 
-## React Compiler
+Requires Node.js 20.19+ or 22.12+.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```bash
+npm ci
+npm run dev      # http://localhost:5173
+npm run lint
+npm run build    # outputs to dist/
+```
 
-## Expanding the ESLint configuration
+## Deploy (Vercel)
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Root Directory `frontend`, Framework Preset Vite, Build Command `npm run build`, Output Directory `dist`, Node.js 22.x, no environment variables. `vercel.json` rewrites all paths to `index.html`.
+
+See the [root README](../README.md) for the project overview and the AI and third-party tools disclosure.
